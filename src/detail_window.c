@@ -55,7 +55,7 @@ struct DetailWindow {
   TextLayer   *overtime_text; //< cumulative overtime counter while snoozing
   TextLayer   *sub_text;  //< footer, small text
   ActionBarLayer *action; //< action bar
-  GBitmap     *edit_icon, *play_icon, *pause_icon, *delete_icon;  //< icons
+  GBitmap     *edit_icon, *play_icon, *pause_icon, *reset_icon;  //< icons
   GFont       large_font, medium_font, small_font; //< fonts
   GColor      highlight_color;        //< main color for highlights
   StatusBarLayer *status;             //< status bar for SDK 3
@@ -155,13 +155,13 @@ static void select_click_handler(ClickRecognizerRef recognizer, void *context) {
 /*
  * SELECT long click handler callback
  *
- * restarts the timer from its saved duration
+ * resets and stops the timer from its saved duration
  */
 
 static void select_long_click_handler(ClickRecognizerRef recognizer, void *context) {
   DetailWindow *detail_window = (DetailWindow*)context;
-  if (detail_window->callbacks.restart_timer) {
-    detail_window->callbacks.restart_timer(detail_window->countdown_timer, context);
+  if (detail_window->callbacks.reset_timer) {
+    detail_window->callbacks.reset_timer(detail_window->countdown_timer, context);
   }
 }
 
@@ -170,12 +170,14 @@ static void select_long_click_handler(ClickRecognizerRef recognizer, void *conte
 /*
  * DOWN click handler callback
  *
- * deletes the timer
+ * resets and stops the timer from its saved duration
  */
 
 static void down_click_handler(ClickRecognizerRef recognizer, void *context) {
   DetailWindow *detail_window = (DetailWindow*)context;
-  return detail_window->callbacks.delete_timer(detail_window->countdown_timer, context);
+  if (detail_window->callbacks.reset_timer) {
+    detail_window->callbacks.reset_timer(detail_window->countdown_timer, context);
+  }
 }
 
 
@@ -209,7 +211,7 @@ static void prv_window_load(Window* window){
   detail_window->edit_icon = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_EDIT);
   detail_window->play_icon = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_PLAY);
   detail_window->pause_icon = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_PAUSE);
-  detail_window->delete_icon = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_DELETE);
+  detail_window->reset_icon = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_RESET);
   #if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
       detail_window->large_font = fonts_load_custom_font(
           resource_get_handle(RESOURCE_ID_FONT_LECO_REGULAR_SUBSET_48));
@@ -304,7 +306,7 @@ static void prv_window_load(Window* window){
   action_bar_layer_set_context(detail_window->action, detail_window);
   action_bar_layer_set_icon(detail_window->action, BUTTON_ID_UP, detail_window->edit_icon);
   action_bar_layer_set_icon(detail_window->action, BUTTON_ID_SELECT, detail_window->pause_icon);
-  action_bar_layer_set_icon(detail_window->action, BUTTON_ID_DOWN, detail_window->delete_icon);
+  action_bar_layer_set_icon(detail_window->action, BUTTON_ID_DOWN, detail_window->reset_icon);
   // create status bar
 #ifdef PBL_ROUND
   int16_t horiz_off = 0;
@@ -332,7 +334,7 @@ static void prv_window_unload(Window* window){
   gbitmap_destroy(detail_window->edit_icon);
   gbitmap_destroy(detail_window->play_icon);
   gbitmap_destroy(detail_window->pause_icon);
-  gbitmap_destroy(detail_window->delete_icon);
+  gbitmap_destroy(detail_window->reset_icon);
   fonts_unload_custom_font(detail_window->large_font);
   fonts_unload_custom_font(detail_window->medium_font);
   fonts_unload_custom_font(detail_window->small_font);

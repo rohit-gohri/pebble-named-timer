@@ -3,7 +3,7 @@
  *
  * DESCRIPTION :
  *      Wrap-around ActionMenu-styled picker for editing a timer's time,
- *      name, or snooze duration.
+ *      name, snooze duration, or deleting the timer.
  *
  */
 
@@ -16,6 +16,7 @@ typedef enum {
   EDIT_MENU_ACTION_TIME = 0,
   EDIT_MENU_ACTION_NAME,
   EDIT_MENU_ACTION_SNOOZE,
+  EDIT_MENU_ACTION_DELETE,
   EDIT_MENU_ACTION_COUNT
 } EditMenuAction;
 

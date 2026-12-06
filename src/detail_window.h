@@ -62,18 +62,14 @@ typedef void (*DetailWindowPlayPause)(CountdownTimer *countdown_timer, void *con
 
 
 /*
- * Callback:    DetailWindowDelete
- * -------------------------------
- * called when the delete buttons is pressed
+ * Callback:    DetailWindowReset
+ * ------------------------------
+ * called when the reset button (DOWN or long-press SELECT) is pressed
  */
-
-typedef void (*DetailWindowDelete)(CountdownTimer *countdown_timer, void *context);
-
-
 
 typedef void (*DetailWindowQuickDictate)(CountdownTimer *countdown_timer, void *context);
 
-typedef void (*DetailWindowRestart)(CountdownTimer *countdown_timer, void *context);
+typedef void (*DetailWindowReset)(CountdownTimer *countdown_timer, void *context);
 
 /*
  * Structure:   DetailWindowCallbacks
@@ -85,8 +81,7 @@ typedef struct DetailWindowCallbacks {
   DetailWindowEdit edit_timer;
   DetailWindowQuickDictate quick_dictate;
   DetailWindowPlayPause playpause_timer;
-  DetailWindowRestart restart_timer;
-  DetailWindowDelete delete_timer;
+  DetailWindowReset reset_timer;
 } DetailWindowCallbacks;
 
 

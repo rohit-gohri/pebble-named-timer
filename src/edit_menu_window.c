@@ -28,6 +28,7 @@ static const char * const s_labels[EDIT_MENU_ACTION_COUNT] = {
   "Edit Time",
   "Edit Name",
   "Edit Snooze",
+  "Delete",
 };
 
 static uint16_t prv_get_num_sections(MenuLayer *menu_layer, void *context) {
@@ -69,7 +70,14 @@ static void prv_draw_row(GContext *ctx, const Layer *cell_layer, MenuIndex *cell
 
   GRect bounds = layer_get_bounds(cell_layer);
   bool highlighted = menu_cell_layer_is_highlighted(cell_layer);
-  GColor fg = highlighted ? GColorWhite : PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
+  bool is_delete = (cell_index->row == EDIT_MENU_ACTION_DELETE);
+  GColor fg;
+  if (is_delete) {
+    fg = highlighted ? PBL_IF_COLOR_ELSE(GColorSunsetOrange, GColorWhite)
+                     : PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorWhite);
+  } else {
+    fg = highlighted ? GColorWhite : PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
+  }
   GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
   const char *label = s_labels[cell_index->row];
 

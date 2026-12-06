@@ -286,7 +286,7 @@ static void menu_draw_row_callback(GContext* ctx, const Layer *cell_layer, MenuI
                                                                        context);
     char *buff = countdown_timer_format_own_buff(countdown_timer);
     GBitmap *icon = countdown_timer_get_paused(countdown_timer) ?
-                    menu_window->pause_icon : menu_window->play_icon;
+                    menu_window->play_icon : menu_window->pause_icon;
     GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
     int32_t progress = TRIG_MAX_ANGLE * countdown_timer_get_current_time(countdown_timer) /
       countdown_timer_get_duration(countdown_timer);

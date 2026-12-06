@@ -32,11 +32,11 @@ pebble logs --emulator emery --vnc
 
 ## Architecture
 
-- `src/main.c` — App lifecycle, touch navigation opt-in (`app_touch_navigation_enable(true)`), Edit ActionMenu (`Edit Time` / `Edit Name` / `Edit Snooze`), `DictationSession` voice naming, two-way phone sync callbacks, Wakeups, and App Glance.
+- `src/main.c` — App lifecycle, touch navigation opt-in (`app_touch_navigation_enable(true)`), Edit ActionMenu (`Edit Time` / `Edit Name` / `Edit Snooze` / `Delete`), `DictationSession` voice naming, two-way phone sync callbacks, Wakeups, and App Glance.
 - `src/countdown_timer.[ch]` — Timer model & persistent storage (packed struct with 24-byte `name`, `snooze_ms` defaulting to `min(1 min, floor(duration / 2))` clamped to `>= 5s`, and v1→v2 struct migration on load).
 - `src/presets.[ch]` — 8 customizable preset timer names persisted in watch storage and synced with the phone settings page.
-- `src/menu_window.[ch]` — Timer list with dynamic row heights, two-line named timer cells, live progress bars, and `emery` speaker chime toggle.
-- `src/detail_window.[ch]` — Countdown detail view with timer name header, water/radial fill, and ActionBar (`UP` = Edit ActionMenu, long-press `UP` = quick Dictate Name, `SELECT` = Play/Pause, long-press `SELECT` = Reset Timer preserving running/paused state, `DOWN` = Delete).
+- `src/menu_window.[ch]` — Timer list with dynamic row heights, two-line named timer cells, live progress bars, action-oriented play/pause icons (`▶` on paused timers, `❚❚` on running timers), and `emery` speaker chime toggle.
+- `src/detail_window.[ch]` — Countdown detail view with timer name header, water/radial fill, and ActionBar (`UP` = Edit ActionMenu, long-press `UP` = quick Dictate Name, `SELECT` = Play/Pause, `DOWN` or long-press `SELECT` = Reset & Stop Timer).
 - `src/setting_window.[ch]` & `src/selection_layer.[ch]` — `HH:MM:SS` picker supporting both `SETTING_WINDOW_MODE_DURATION` (`Set Timer`) and `SETTING_WINDOW_MODE_SNOOZE` (`Set Snooze`).
 - `src/name_window.[ch]` — Edit Name picker (`MenuLayer`) with optional top clear/remove icon (when named), vector mic icon for voice dictation, and active preset list below.
 - `src/popup_window.[ch]` — Animated PDC alarm popup with timer name, live overtime counter (`+0:00`, `+0:01`, ...), repeating reminder vibes/chime at each timer's snooze interval while open, snooze (`UP`), dismiss (`DOWN`/`BACK`), and wrist-shake (`accel_tap_service`) dismiss.

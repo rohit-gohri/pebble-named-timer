@@ -59,6 +59,8 @@ static DictationSession *s_dictation_session = NULL;
 static CountdownTimer *s_dictation_target_timer = NULL;
 static char s_popup_title_buff[COUNTDOWN_TIMER_NAME_MAX + 16];
 
+static void app_timer_callback(void *data);
+
 
 static void prv_save_state(void) {
   persist_write_int(PERSIST_VERSION_KEY, PERSIST_VERSION);
@@ -190,14 +192,15 @@ static void prv_start_dictation_for_timer(CountdownTimer *timer) {
   dictation_session_start(s_dictation_session);
 }
 
-static void prv_restart_timer(CountdownTimer *timer) {
+static void prv_reset_timer(CountdownTimer *timer) {
   if (timer == NULL) {
     return;
   }
   if (countdown_timer_list_get_timer_index(s_countdown_timers, s_countdown_timers_count, timer) < 0) {
     return;
   }
-  // Reset back to saved duration while preserving running vs paused state
+  // Reset back to saved duration and stop the timer
+  countdown_timer_stop(timer, &s_countdown_timer_id_max);
   countdown_timer_update(timer, countdown_timer_get_duration(timer), false);
   prv_promote_timer(timer);
   prv_save_and_sync();
@@ -208,6 +211,65 @@ static void prv_restart_timer(CountdownTimer *timer) {
     app_timer_reschedule(s_app_timer, MIN_REFRESH_DELAY);
   }
   vibes_short_pulse();
+  s_last_activity = countdown_timer_get_epoch_ms();
+}
+
+static void prv_delete_timer(CountdownTimer *countdown_timer) {
+  if (countdown_timer == NULL) {
+    return;
+  }
+  int16_t timer_index = countdown_timer_list_get_timer_index(s_countdown_timers,
+    s_countdown_timers_count, countdown_timer);
+  if (timer_index < 0) {
+    return;
+  }
+
+  if (detail_window_get_countdown_timer(s_detail_window) == countdown_timer) {
+    detail_window_set_countdown_timer(s_detail_window, NULL);
+  }
+  if (edit_menu_window_get_timer(s_edit_menu_window) == countdown_timer) {
+    edit_menu_window_set_timer(s_edit_menu_window, NULL);
+  }
+  if (setting_window_get_timer(s_setting_window) == countdown_timer) {
+    setting_window_set_timer(s_setting_window, NULL);
+  }
+  if (popup_window_get_countdown_timer(s_popup_window) == countdown_timer) {
+    popup_window_set_countdown_timer(s_popup_window, NULL);
+  }
+  if (s_dictation_target_timer == countdown_timer) {
+    s_dictation_target_timer = NULL;
+  }
+  name_window_set_timer(s_name_window, NULL);
+
+  countdown_timer_destroy(countdown_timer);
+  countdown_timer_list_remove(s_countdown_timers, &s_countdown_timers_count, timer_index);
+  prv_save_and_sync();
+
+  menu_window_reload_data(s_menu_window);
+  menu_window_refresh(s_menu_window);
+  detail_window_pop(s_detail_window, false);
+
+  popup_window_set_title(s_popup_window, "Timer Deleted");
+  popup_window_set_overtime(s_popup_window, false, 0, 0, false);
+  popup_window_set_highlight_color(s_popup_window, PBL_IF_COLOR_ELSE(GColorPictonBlue, GColorWhite));
+#ifdef PBL_PLATFORM_APLITE
+  popup_window_set_image(s_popup_window, RESOURCE_ID_IMAGE_SHREADER);
+  popup_window_set_auto_close_duration(s_popup_window, 1000);
+#else
+  popup_window_set_pdc(s_popup_window, RESOURCE_ID_ICON_DELETED, false);
+  int64_t pdc_duration = popup_window_get_pdc_duration(s_popup_window);
+  popup_window_set_auto_close_duration(s_popup_window, pdc_duration);
+#endif
+  popup_window_remove_action_bar(s_popup_window);
+  popup_window_push(s_popup_window, true);
+  popup_window_refresh(s_popup_window);
+
+  if (s_app_timer) {
+    app_timer_reschedule(s_app_timer, POPUP_REFRESH_DELAY);
+  } else {
+    s_app_timer = app_timer_register(POPUP_REFRESH_DELAY, app_timer_callback, NULL);
+  }
+
   s_last_activity = countdown_timer_get_epoch_ms();
 }
 
@@ -245,6 +307,9 @@ static void prv_edit_menu_select_cb(CountdownTimer *timer, EditMenuAction action
     setting_window_set_mode(s_setting_window, SETTING_WINDOW_MODE_SNOOZE);
     setting_window_set_timer(s_setting_window, timer);
     setting_window_push(s_setting_window, true);
+  } else if (action == EDIT_MENU_ACTION_DELETE) {
+    prv_delete_timer(timer);
+    return;
   }
   s_last_activity = countdown_timer_get_epoch_ms();
 }
@@ -584,43 +649,8 @@ static void detail_window_playpause_timer_callback(CountdownTimer *countdown_tim
   s_last_activity = countdown_timer_get_epoch_ms();
 }
 
-static void detail_window_restart_timer_callback(CountdownTimer *countdown_timer, void *context) {
-  prv_restart_timer(countdown_timer);
-}
-
-static void detail_window_delete_timer_callback(CountdownTimer *countdown_timer, void *context) {
-  int16_t timer_index = countdown_timer_list_get_timer_index(s_countdown_timers,
-    s_countdown_timers_count, countdown_timer);
-  countdown_timer_destroy(countdown_timer);
-  countdown_timer_list_remove(s_countdown_timers, &s_countdown_timers_count, timer_index);
-  prv_save_and_sync();
-
-  menu_window_reload_data(s_menu_window);
-  menu_window_refresh(s_menu_window);
-  detail_window_pop(s_detail_window, true);
-
-  popup_window_set_title(s_popup_window, "Timer Deleted");
-  popup_window_set_overtime(s_popup_window, false, 0, 0, false);
-  popup_window_set_highlight_color(s_popup_window, PBL_IF_COLOR_ELSE(GColorPictonBlue, GColorWhite));
-#ifdef PBL_PLATFORM_APLITE
-  popup_window_set_image(s_popup_window, RESOURCE_ID_IMAGE_SHREADER);
-  popup_window_set_auto_close_duration(s_popup_window, 1000);
-#else
-  popup_window_set_pdc(s_popup_window, RESOURCE_ID_ICON_DELETED, false);
-  int64_t pdc_duration = popup_window_get_pdc_duration(s_popup_window);
-  popup_window_set_auto_close_duration(s_popup_window, pdc_duration);
-#endif
-  popup_window_remove_action_bar(s_popup_window);
-  popup_window_push(s_popup_window, true);
-  popup_window_refresh(s_popup_window);
-
-  if (s_app_timer) {
-    app_timer_reschedule(s_app_timer, POPUP_REFRESH_DELAY);
-  } else {
-    s_app_timer = app_timer_register(POPUP_REFRESH_DELAY, app_timer_callback, NULL);
-  }
-
-  s_last_activity = countdown_timer_get_epoch_ms();
+static void detail_window_reset_timer_callback(CountdownTimer *countdown_timer, void *context) {
+  prv_reset_timer(countdown_timer);
 }
 
 static CountdownTimer *menu_window_get_timer_callback(uint8_t index, void *context) {
@@ -722,8 +752,7 @@ static void initialize(void) {
     .edit_timer = detail_window_edit_timer_callback,
     .quick_dictate = detail_window_quick_dictate_callback,
     .playpause_timer = detail_window_playpause_timer_callback,
-    .restart_timer = detail_window_restart_timer_callback,
-    .delete_timer = detail_window_delete_timer_callback,
+    .reset_timer = detail_window_reset_timer_callback,
   };
   s_detail_window = detail_window_create(detail_callbacks);
   detail_window_set_highlight_color(s_detail_window, PBL_IF_COLOR_ELSE(GColorPictonBlue, GColorWhite));

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-06
+
+### Changed
+- Moved **Delete** into the **Edit** menu (highlighted in red) and replaced the timer detail **DOWN** button with **Reset** to prevent accidentally deleting a running timer.
+- Resetting a timer (**DOWN** or long-press **SELECT**) now stops it at its saved duration instead of keeping it running.
+- Reversed play/pause icons in the timer list to show the available action (`▶` for paused timers, `❚❚` for running timers), matching the detail screen.
+
 ## [1.1.0] - 2026-11-24
 
 ### Added

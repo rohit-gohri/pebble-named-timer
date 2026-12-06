@@ -1,6 +1,6 @@
 {
   "name": "named-timers",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Based on the official open-source Pebble Timer app, adding named timers, voice dictation, customizable presets, and phone settings sync for Pebble Time 2 and Pebble Round 2.",
   "author": "Boring Downloads",
   "private": true,
@@ -108,8 +108,8 @@
         },
         {
           "type": "bitmap",
-          "name": "IMAGE_DELETE",
-          "file": "images/action_bar_icon_delete.png"
+          "name": "IMAGE_RESET",
+          "file": "images/action_bar_icon_reset.png"
         },
         {
           "type": "png-trans",
